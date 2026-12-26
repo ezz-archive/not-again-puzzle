@@ -61,7 +61,7 @@ function setMood(mood) {
   }
 }
 
-document.addEventListener("mousemove", (e) => {
+document.addEventListener("pointermove", (e) => {
   if (state.eyeLocked) return;
   const svg = document.getElementById("monoSvg");
   const rect = svg.getBoundingClientRect();
@@ -101,10 +101,10 @@ function triggerWin(msg) {
 }
 
 const levels = [
-  // LVL 1: Tombol kabur dari kursor -> tekan Enter atau klik via keyboard focus
+  // LVL 1: Tombol kabur dari kursor -> Enter atau tap setelah beberapa kali kabur
   {
     title: "Refleks Dasar",
-    hint: "Mouse bikin tombolnya kabur. Coba pakai keyboard (Tab + Enter) atau langsung tekan Enter.",
+    hint: "Mouse bikin tombolnya kabur. Di laptop tekan Enter; di HP coba tap beberapa kali sampai kena.",
     setup(stage) {
       stage.innerHTML = `
         <p class="prompt-text">Tekan tombol hijau untuk lanjut.</p>
@@ -113,15 +113,30 @@ const levels = [
       `;
       const btn = document.getElementById("runBtn");
       btn.style.position = "relative";
+      let dodges = 0;
 
       const dodge = () => {
-        const x = (Math.random() - 0.5) * 260;
-        const y = (Math.random() - 0.5) * 140;
+        dodges++;
+        const x = (Math.random() - 0.5) * 220;
+        const y = (Math.random() - 0.5) * 110;
         btn.style.transform = `translate(${x}px, ${y}px)`;
-        speechEl.textContent = "Ups, licin.";
+        speechEl.textContent = dodges >= 4
+          ? "Capek ya? Coba Enter atau tap lagi pas dia berhenti."
+          : "Ups, licin.";
       };
-      btn.addEventListener("mouseenter", dodge);
-      btn.addEventListener("click", () => triggerWin("Nah, keyboard memang lebih jujur."));
+
+      btn.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") dodge();
+      });
+
+      btn.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch" && dodges < 3) {
+          e.preventDefault();
+          dodge();
+          return;
+        }
+        triggerWin("Nah, akhirnya kena juga.");
+      });
 
       const onKey = (e) => {
         if (e.key === "Enter") {
@@ -134,15 +149,15 @@ const levels = [
     }
   },
 
-  // LVL 2: Hold berhenti di 99% -> lepas sebentar lalu hold lagi (double hold)
+  // LVL 2: Hold berhenti di 99% -> lepas sebentar lalu hold lagi (Pointer Events)
   {
     title: "99% Syndrome",
-    hint: "Kalau mentok di 99%, jangan dipaksa terus. Lepas sebentar lalu tahan lagi.",
+    hint: "Kalau mentok di 99%, lepas sebentar lalu tahan lagi.",
     setup(stage) {
       stage.innerHTML = `
         <p class="prompt-text">Tahan tombol sampai penuh 100%.</p>
         <div class="progress-wrap"><div class="progress-fill" id="pFill"></div></div>
-        <button class="btn-neutral" id="holdBtn">TAHAN SAYA (0%)</button>
+        <button class="btn-neutral" id="holdBtn" style="touch-action:none; -webkit-touch-callout:none;">TAHAN SAYA (0%)</button>
       `;
       const fill = document.getElementById("pFill");
       const btn = document.getElementById("holdBtn");
@@ -154,8 +169,7 @@ const levels = [
         if (!holding) return;
         const limit = unlockedCap ? 100 : 99;
         if (pct < limit) {
-          pct += 2;
-          if (pct > limit) pct = limit;
+          pct = Math.min(limit, pct + 2);
           fill.style.width = pct + "%";
           btn.textContent = `TAHAN SAYA (${pct}%)`;
           if (pct === 99 && !unlockedCap) {
@@ -168,7 +182,10 @@ const levels = [
         }
       }, 45);
 
-      const startHold = () => { holding = true; };
+      const startHold = (e) => {
+        e.preventDefault();
+        holding = true;
+      };
       const endHold = () => {
         if (holding && pct === 99 && !unlockedCap) {
           unlockedCap = true;
@@ -177,25 +194,28 @@ const levels = [
         holding = false;
       };
 
-      btn.addEventListener("mousedown", startHold);
-      window.addEventListener("mouseup", endHold);
+      btn.addEventListener("pointerdown", startHold);
+      window.addEventListener("pointerup", endHold);
+      window.addEventListener("pointercancel", endHold);
       return () => {
         clearInterval(timer);
-        window.removeEventListener("mouseup", endHold);
+        btn.removeEventListener("pointerdown", startHold);
+        window.removeEventListener("pointerup", endHold);
+        window.removeEventListener("pointercancel", endHold);
       };
     }
   },
 
-  // LVL 3: Kotak merah nutupin tombol hijau -> geser (drag) kotak merahnya
+  // LVL 3: Kotak merah nutupin tombol hijau -> geser pakai Pointer Events
   {
     title: "Jangan Sentuh Merah",
-    hint: "Klik-tahan lalu geser kotak merahnya ke samping. Sentuh boleh, asal digeser.",
+    hint: "Tahan lalu geser kotak merahnya ke samping.",
     setup(stage) {
       stage.innerHTML = `
         <p class="prompt-text">Tekan tombol hijau di balik penghalang.</p>
         <div style="position:relative; width:220px; height:90px; display:grid; place-items:center;">
           <button class="btn-primary" id="hiddenGreen">AKHIRNYA</button>
-          <div id="redBlocker" style="position:absolute; inset:0; background:#dc2626; border:2.5px solid #18181b; border-radius:8px; color:#fff; display:grid; place-items:center; font-weight:700; cursor:grab; box-shadow:3px 3px 0 #18181b;">
+          <div id="redBlocker" style="position:absolute; inset:0; background:#dc2626; border:2.5px solid #18181b; border-radius:8px; color:#fff; display:grid; place-items:center; font-weight:700; cursor:grab; box-shadow:3px 3px 0 #18181b; touch-action:none; -webkit-touch-callout:none;">
             JANGAN SENTUH
           </div>
         </div>
@@ -206,7 +226,9 @@ const levels = [
 
       green.addEventListener("click", () => triggerWin("Ternyata cuma stiker merah."));
 
-      red.addEventListener("mousedown", (e) => {
+      red.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        red.setPointerCapture(e.pointerId);
         dragging = true;
         moved = false;
         startX = e.clientX - curX;
@@ -231,16 +253,18 @@ const levels = [
         }
       };
 
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
+      red.addEventListener("pointermove", onMove);
+      red.addEventListener("pointerup", onUp);
+      red.addEventListener("pointercancel", onUp);
       return () => {
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
+        red.removeEventListener("pointermove", onMove);
+        red.removeEventListener("pointerup", onUp);
+        red.removeEventListener("pointercancel", onUp);
       };
     }
   },
 
-  // LVL 4: Semua tombol sama besar -> klik teks kata "PALING BESAR" di instruksi
+  // LVL 4: Semua tombol sama besar -> klik kata "PALING BESAR"
   {
     title: "Perspektif",
     hint: "Ketiga tombol ukurannya identik. Coba klik kata 'PALING BESAR' di kalimat instruksi.",
@@ -262,19 +286,18 @@ const levels = [
     }
   },
 
-  // LVL 5: Kode tersembunyi pakai invisible ink (harus diblok / select teks)
+  // LVL 5: Kode tersembunyi pakai invisible ink
   {
     title: "Tinta Tak Terlihat",
-    hint: "Blok area kosong di bawah kotak input pakai mouse untuk memunculkan angkanya.",
+    hint: "Blok/select area kosong di bawah kotak input untuk memunculkan angkanya.",
     setup(stage) {
       const code = "4729";
       stage.innerHTML = `
         <p class="prompt-text">Masukkan PIN 4 digit.</p>
-        <input type="text" maxlength="4" class="code-input" id="pinInput" placeholder="••••" />
+        <input type="text" inputmode="numeric" maxlength="4" class="code-input" id="pinInput" placeholder="••••" />
         <p class="invisible-ink">PIN RAHASIA: ${code}</p>
       `;
       const input = document.getElementById("pinInput");
-      input.focus();
       input.addEventListener("input", () => {
         if (input.value.length === 4) {
           if (input.value === code) {
@@ -324,7 +347,7 @@ const levels = [
     }
   },
 
-  // LVL 7: Matikan semua alarm -> saklar ketiga adalah tombol SFX di header atas
+  // LVL 7: Matikan semua alarm -> saklar ketiga adalah tombol SFX di header
   {
     title: "Sumber Bising",
     hint: "Dua saklar di tengah cuma setengahnya. Lihat tombol 'SFX: ON' di pojok kanan atas.",
@@ -366,10 +389,10 @@ const levels = [
     }
   },
 
-  // LVL 8: Klik 50x -> klik cepat malah mundur; klik angka "50" di teks atau tahan tombol
+  // LVL 8: Klik pelan sampai 10
   {
     title: "Sabar Itu Kunci",
-    hint: "Jangan spam klik! Tahan tombolnya sampai counter naik sendiri, atau klik pelan-pelan.",
+    hint: "Jangan spam klik! Beri jeda lebih dari setengah detik tiap klik.",
     setup(stage) {
       stage.innerHTML = `
         <p class="prompt-text">Capai angka 10.</p>
@@ -400,7 +423,7 @@ const levels = [
     }
   },
 
-  // LVL 9: Tutup mata si karakter Monolith biar pintu keluar muncul
+  // LVL 9: Tutup mata Monolith
   {
     title: "Privasi Monolith",
     hint: "Karakter di atas lagi ngeliatin terus. Klik matanya supaya dia merem.",
@@ -445,7 +468,7 @@ const levels = [
     }
   },
 
-  // LVL 10: Finale — tombol EXIT palsu; klik badge "LVL 10/10" di pojok kiri atas
+  // LVL 10: Finale
   {
     title: "Finale",
     hint: "Jangan percaya tombol EXIT merah. Klik badge 'LVL 10/10' di pojok kiri atas.",
@@ -512,7 +535,6 @@ function renderEnding() {
   });
 }
 
-// Header controls
 fakeMuteBtn.addEventListener("click", () => {
   const muted = fakeMuteBtn.dataset.muted === "true";
   fakeMuteBtn.dataset.muted = String(!muted);
@@ -540,7 +562,6 @@ document.getElementById("wipeBtn").addEventListener("click", () => {
   speechEl.textContent = "Save data dihapus. Mulai dari awal.";
 });
 
-// Init
 loadProgress();
 failCountEl.textContent = state.fails;
 renderLevel(state.level);
