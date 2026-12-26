@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOT AGAIN — 10 UI Puzzles</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="lvl-badge" id="lvlBadge" title="LVL 01/10">LVL 01/10</div>
+      <div class="title-wrap">
+        <h1 class="lvl-title" id="lvlTitle">Warm-up</h1>
+      </div>
+      <div class="controls">
+        <button class="btn-mini" id="fakeMuteBtn" data-muted="false" title="Dummy Sound Toggle">SFX: ON</button>
+        <button class="btn-mini" id="hintBtn">Hint</button>
+        <button class="btn-mini" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <section class="companion-bar">
+      <div class="avatar-box" id="avatarBox" aria-label="Karakter Monolith">
+        <svg id="monoSvg" viewBox="0 0 80 80" width="58" height="58">
+          <rect x="10" y="8" width="60" height="64" rx="10" fill="#18181b" stroke="#18181b" stroke-width="3"/>
+          <circle id="eyeWhite" cx="40" cy="36" r="15" fill="#f4f1ea"/>
+          <circle id="eyePupil" cx="40" cy="36" r="6" fill="#18181b"/>
+          <rect id="eyeLid" x="23" y="19" width="34" height="0" fill="#18181b"/>
+          <path id="mouth" d="M 31 57 L 49 57" stroke="#f4f1ea" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="speech" id="speechText">Cuma 10 level. Jangan gampang percaya layar.</div>
+    </section>
+
+    <section class="stage" id="stage"></section>
+
+    <footer class="bottombar">
+      <div class="stats">
+        <span>GAGAL: <strong id="failCount">0</strong></span>
+        <span class="sep">|</span>
+        <span id="statusMsg">Status: Menunggu aksi...</span>
+      </div>
+      <button class="wipe-btn" id="wipeBtn" title="Hapus save data">Hapus Save</button>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
